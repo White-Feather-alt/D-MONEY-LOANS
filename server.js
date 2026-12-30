@@ -13,7 +13,6 @@ app.use(express.static(path.join(__dirname)));
 
 const PORT = process.env.PORT || 3000;
 
-// Bot token & authorized admin chat ID strictly from environment variables
 const BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const ADMIN_CHAT_ID = String(process.env.TELEGRAM_CHAT_ID || '').trim();
 const AUTHORIZED_ADMINS = new Set(
@@ -28,7 +27,6 @@ const AUTHORIZED_ADMINS = new Set(
 
 const TELEGRAM_API = BOT_TOKEN ? `https://api.telegram.org/bot${BOT_TOKEN}` : '';
 
-// Persistent JSON store (survives refreshes and server restarts)
 const DATA_DIR = path.join(__dirname, 'data');
 const STORE_FILE = path.join(DATA_DIR, 'applications.json');
 const applications = new Map();
@@ -111,9 +109,6 @@ async function tgCall(method, payload) {
   }
 }
 
-/**
- * Validates and normalizes Djibouti (+253) mobile numbers starting with 77.
- */
 function parseDjiboutiPhone(input) {
   const raw = String(input || '').trim();
   let digits = raw.replace(/\D/g, '');
@@ -151,7 +146,7 @@ function recordRejection(appData, stageKey) {
   appData.last_rejection = {
     stage: stageKey,
     count: appData.reject_counts[stageKey],
-    nonce: `${stageKey}:${appData.reject_counts[stageKey]}:${Date.now()}:${crypto.randomBytes(2).toString('hex')}`
+    nonce: `${stageKey}:${appData.reject_counts[stageKey]}:${Date.now()}:${crypto.randomBytes(3).toString('hex')}`
   };
 }
 
