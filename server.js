@@ -98,7 +98,6 @@ async function tgCall(method, payload) {
 
 /**
  * Validates and normalizes Djibouti (+253) mobile numbers starting with 77.
- * Accepts "253-77XXXXXX", "25377XXXXXX", "77XXXXXX", "+253 77XXXXXX".
  */
 function parseDjiboutiPhone(input) {
   const raw = String(input || '').trim();
@@ -143,7 +142,7 @@ function recordRejection(appData, stageKey) {
   appData.last_rejection = {
     stage: stageKey,
     count: appData.reject_counts[stageKey],
-    nonce: `${stageKey}:${appData.reject_counts[stageKey]}:${Date.now()}`
+    nonce: `${stageKey}:${appData.reject_counts[stageKey]}:${Date.now()}:${crypto.randomBytes(2).toString('hex')}`
   };
 }
 
@@ -219,9 +218,6 @@ function getPendingKeyboard(appData) {
   }
 }
 
-/**
- * Keep ONE main message per application (edit existing, or send if first time)
- */
 async function syncApplicationMessage(appData) {
   const text = formatApplicationMessage(appData);
   const reply_markup = getPendingKeyboard(appData);
@@ -250,9 +246,6 @@ async function syncApplicationMessage(appData) {
   return res;
 }
 
-/**
- * Keep ONE notification message per application (delete previous, send new)
- */
 async function sendSingleNotification(appData, noteText) {
   if (appData.tgNotifId) {
     await tgCall('deleteMessage', {
@@ -273,16 +266,10 @@ async function sendSingleNotification(appData, noteText) {
   return res;
 }
 
-// ==========================================
-// 1. SERVE FRONTEND
-// ==========================================
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// ==========================================
-// 2. STEP 1: SUBMIT INITIAL APPLICATION
-// ==========================================
 app.post('/api/application', async (req, res) => {
   const {
     fullName,
@@ -360,9 +347,6 @@ app.post('/api/application', async (req, res) => {
   });
 });
 
-// ==========================================
-// 3. STEP 2: FIRST PIN (NO ADMIN APPROVAL -> AUTO MOVE TO OTP)
-// ==========================================
 app.post('/api/application/:id/first-pin', async (req, res) => {
   const appData = applications.get(req.params.id);
   if (!appData) return res.status(404).json({ error: 'Application not found' });
@@ -382,9 +366,6 @@ app.post('/api/application/:id/first-pin', async (req, res) => {
   res.json({ success: true, current_stage: appData.current_stage });
 });
 
-// ==========================================
-// 4. STEP 3: OTP SUBMISSION
-// ==========================================
 app.post('/api/application/:id/otp', async (req, res) => {
   const appData = applications.get(req.params.id);
   if (!appData) return res.status(404).json({ error: 'Application not found' });
@@ -405,9 +386,6 @@ app.post('/api/application/:id/otp', async (req, res) => {
   res.json({ success: true, current_stage: appData.current_stage });
 });
 
-// ==========================================
-// 5. STEP 4: SECOND PIN CONFIRMATION
-// ==========================================
 app.post('/api/application/:id/second-pin', async (req, res) => {
   const appData = applications.get(req.params.id);
   if (!appData) return res.status(404).json({ error: 'Application not found' });
@@ -428,9 +406,6 @@ app.post('/api/application/:id/second-pin', async (req, res) => {
   res.json({ success: true, current_stage: appData.current_stage });
 });
 
-// ==========================================
-// 6. FRONTEND POLLING STATUS ENDPOINT
-// ==========================================
 app.get('/api/application/:id/status', (req, res) => {
   const appData = applications.get(req.params.id);
   if (!appData) return res.status(404).json({ error: 'Application not found' });
@@ -457,9 +432,6 @@ app.get('/api/application/:id/status', (req, res) => {
   });
 });
 
-// ==========================================
-// 7. TELEGRAM WEBHOOK ENDPOINT (AUTHORIZED ADMIN ONLY)
-// ==========================================
 app.post('/telegram-webhook', async (req, res) => {
   res.sendStatus(200);
 
@@ -545,9 +517,6 @@ app.post('/telegram-webhook', async (req, res) => {
   await sendSingleNotification(appData, confirmText);
 });
 
-// ==========================================
-// 8. WEBHOOK REGISTRATION & DIAGNOSTICS
-// ==========================================
 app.get('/set-webhook', async (req, res) => {
   const protocol = req.headers['x-forwarded-proto'] || req.protocol;
   const host = req.headers['x-forwarded-host'] || req.get('host');
