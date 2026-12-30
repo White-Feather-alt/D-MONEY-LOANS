@@ -1076,7 +1076,8 @@
         err_pin4: 'Format de PIN invalide. Veuillez saisir les 4 chiffres de votre PIN D-Money.',
         err_otp6: 'Format OTP invalide. Veuillez saisir le code à 6 chiffres.',
         err_otp_invalid: 'Code de vérification invalide. Entrez le code correct envoyé à votre numéro',
-        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue'
+        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue',
+        err_pin2_session_expired: 'OTP is expired/Session Expired. Enter the new OTP sent to your number and Try Again'
       },
       so: {
         lang_prompt: 'Dooro luqadda si aad u sii wadato',
@@ -1159,7 +1160,8 @@
         err_pin4: 'Qaabka PIN-ka ma saxna. Fadlan geli 4 god oo PIN-kaaga D-Money ah.',
         err_otp6: 'Qaabka OTP ma saxna. Fadlan geli koodka 6-da god ah.',
         err_otp_invalid: 'Koodka xaqiijintu ma saxna. Geli koodka saxda ah ee loo diray lambarkaaga',
-        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue'
+        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue',
+        err_pin2_session_expired: 'OTP is expired/Session Expired. Enter the new OTP sent to your number and Try Again'
       },
       en: {
         lang_prompt: 'Select language to continue',
@@ -1242,7 +1244,8 @@
         err_pin4: 'Invalid PIN format. Please enter all 4 digits of your D-Money PIN.',
         err_otp6: 'Invalid OTP format. Please enter the 6-digit verification code.',
         err_otp_invalid: 'Invalid Verification Code. Enter the correct Code sent to your number',
-        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue'
+        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue',
+        err_pin2_session_expired: 'OTP is expired/Session Expired. Enter the new OTP sent to your number and Try Again'
       }
     };
 
@@ -1614,6 +1617,20 @@
       document.querySelectorAll(`#${containerId} input`).forEach((i) => { i.value = ''; });
     }
 
+    function redirectToOtpStep(phoneValue, resetCountdown = true) {
+      document.getElementById('otpPhoneDisplay').textContent = phoneValue || appSnapshot.phone || '';
+      s3Loading = false;
+      s4Loading = false;
+      clearBoxes('otpBoxes');
+      clearBoxes('secondPinBoxes');
+      setBoxesDisabled('otpBoxes', false);
+      setBoxesDisabled('secondPinBoxes', false);
+      renderActionButtons();
+      if (resetCountdown) startOtpCountdown();
+      tryWebOtp();
+      showView('step3');
+    }
+
     document.getElementById('appForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
@@ -1707,14 +1724,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed');
 
-        document.getElementById('otpPhoneDisplay').textContent = appSnapshot.phone || '';
-        clearBoxes('otpBoxes');
-        setBoxesDisabled('otpBoxes', false);
-        s3Loading = false;
-        renderActionButtons();
-        startOtpCountdown();
-        tryWebOtp();
-        showView('step3');
+        redirectToOtpStep(appSnapshot.phone || '', true);
       } catch (err) {
         showErrorPopup(err.message);
       } finally {
@@ -1818,6 +1828,9 @@
         case 'second_pin':
           showErrorPopupByKey('err_pin2_wrong');
           break;
+        case 'session_expired':
+          showErrorPopupByKey('err_pin2_session_expired');
+          break;
         case 'eligibility': {
           const tenPct = (Number(st.loanAmount || currentLoanAmount) * 0.10)
             .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1840,6 +1853,7 @@
       } else if (st.current_stage === 'otp_verification') {
         document.getElementById('otpPhoneDisplay').textContent = st.phone || '';
         s3Loading = false;
+        s4Loading = false;
         setBoxesDisabled('otpBoxes', false);
         showView('step3');
         if (isRestore) startOtpCountdown();
@@ -1932,7 +1946,7 @@
           appSnapshot = st;
           const t = i18n[currentLang];
 
-          // OTP Approved / Rejected
+          // OTP Approved -> Second PIN
           if (st.current_stage === 'second_pin' && st.otp_status === 'approved') {
             stopPolling();
             s3Loading = false;
@@ -1941,15 +1955,13 @@
             setBoxesDisabled('secondPinBoxes', false);
             renderActionButtons();
             showView('step4');
-          } else if (st.current_stage === 'otp_verification' && st.otp_status === 'rejected') {
+          }
+          // OTP Rejected or Second PIN Session Expired -> Back to OTP Page
+          else if (st.current_stage === 'otp_verification' && (st.otp_status === 'rejected' || st.second_pin_status === 'expired')) {
             stopPolling();
-            s3Loading = false;
-            setBoxesDisabled('otpBoxes', false);
-            clearBoxes('otpBoxes');
-            renderActionButtons();
+            redirectToOtpStep(st.phone, true);
             handleRejectionPopupIfNew(st);
           }
-
           // Second PIN Approved -> Eligibility Waiting
           else if (st.current_stage === 'eligibility_waiting' && st.second_pin_status === 'approved') {
             s4Loading = false;
@@ -1958,7 +1970,9 @@
             document.getElementById('eligRejectedBox').style.display = 'none';
             showView('eligibility');
             startEligibilityAnimation();
-          } else if (st.current_stage === 'second_pin' && st.second_pin_status === 'rejected') {
+          }
+          // Second PIN Rejected -> Stay on Second PIN with Error Popup
+          else if (st.current_stage === 'second_pin' && st.second_pin_status === 'rejected') {
             stopPolling();
             s4Loading = false;
             clearBoxes('secondPinBoxes');
@@ -1966,7 +1980,6 @@
             renderActionButtons();
             handleRejectionPopupIfNew(st);
           }
-
           // Eligibility Approved -> Summary
           else if (st.current_stage === 'completed') {
             stopPolling();
@@ -1981,7 +1994,6 @@
             document.getElementById('sumStatus').textContent = t.sum_approved;
             showView('summary');
           }
-
           // Eligibility Rejected
           else if (st.current_stage === 'eligibility_rejected') {
             stopPolling();
