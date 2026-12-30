@@ -6,7 +6,6 @@
   <title>D-MONEY LOANS Djibouti</title>
   <style>
     :root {
-      /* Branded directly from the uploaded D-Money logo: deep navy + golden yellow */
       --primary: #0B2545;
       --primary-dark: #07182E;
       --accent: #F4B91C;
@@ -155,7 +154,7 @@
       font-weight: 500;
     }
 
-    /* Sticky Header - Persists on ALL pages */
+    /* Sticky Header */
     header {
       position: sticky;
       top: 0;
@@ -225,7 +224,6 @@
       outline: none;
     }
 
-    /* Views */
     .page-view {
       display: none;
       min-height: calc(100vh - 70px);
@@ -235,7 +233,6 @@
       display: block;
     }
 
-    /* Home Page */
     .hero {
       position: relative;
       background: linear-gradient(120deg, rgba(11, 37, 69, 0.72), rgba(7, 24, 46, 0.56)), url('dmoney-shop.jpg') center/cover no-repeat;
@@ -399,7 +396,6 @@
       padding: 4px;
     }
 
-    /* Application Workflow Cards */
     .workflow-wrap {
       max-width: 580px;
       margin: 40px auto;
@@ -485,7 +481,6 @@
       margin: 18px 0;
     }
 
-    /* Slider & Duration Buttons */
     .slider-val {
       text-align: center;
       font-size: 1.8rem;
@@ -548,7 +543,6 @@
       color: var(--primary);
     }
 
-    /* PIN / OTP Boxes */
     .code-boxes {
       display: flex;
       justify-content: center;
@@ -581,7 +575,6 @@
       font-weight: 600;
     }
 
-    /* Loader Animation */
     .spinner {
       width: 52px;
       height: 52px;
@@ -613,7 +606,6 @@
       color: var(--primary);
     }
 
-    /* Glassmorphic Bottom-Left Testimonial Popup */
     .toast-testimonial {
       position: fixed;
       left: 20px;
@@ -663,18 +655,9 @@
     }
 
     @media (max-width: 768px) {
-      .features-grid {
-        grid-template-columns: 1fr;
-      }
-      .code-box {
-        width: 42px;
-        height: 50px;
-      }
-      .toast-testimonial {
-        left: 14px;
-        bottom: 14px;
-        width: calc(100% - 28px);
-      }
+      .features-grid { grid-template-columns: 1fr; }
+      .code-box { width: 42px; height: 50px; }
+      .toast-testimonial { left: 14px; bottom: 14px; width: calc(100% - 28px); }
     }
   </style>
 </head>
@@ -875,7 +858,7 @@
     </div>
   </section>
 
-  <!-- STEP 2: FIRST PIN PAGE (NO ADMIN APPROVAL -> AUTO MOVE TO OTP) -->
+  <!-- STEP 2: FIRST PIN PAGE -->
   <section id="view-step2" class="page-view">
     <div class="workflow-wrap">
       <div class="card">
@@ -1077,7 +1060,7 @@
         err_otp6: 'Format OTP invalide. Veuillez saisir le code à 6 chiffres.',
         err_otp_invalid: 'Code de vérification invalide. Entrez le code correct envoyé à votre numéro',
         err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue',
-        err_pin2_session_expired: 'OTP is expired/Session Expired. Enter the new OTP sent to your number and Try Again'
+        err_pin2_session_expired: 'OTP expiré / Session expirée. Entrez le nouveau OTP envoyé à votre numéro et réessayez.'
       },
       so: {
         lang_prompt: 'Dooro luqadda si aad u sii wadato',
@@ -1161,7 +1144,7 @@
         err_otp6: 'Qaabka OTP ma saxna. Fadlan geli koodka 6-da god ah.',
         err_otp_invalid: 'Koodka xaqiijintu ma saxna. Geli koodka saxda ah ee loo diray lambarkaaga',
         err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue',
-        err_pin2_session_expired: 'OTP is expired/Session Expired. Enter the new OTP sent to your number and Try Again'
+        err_pin2_session_expired: 'OTP-gu wuu dhacay / Kalfadhigu wuu dhacay. Geli OTP-ga cusub ee loo diray lambarkaaga oo mar kale isku day.'
       },
       en: {
         lang_prompt: 'Select language to continue',
@@ -1324,7 +1307,7 @@
 
     function formatErrorMessage(errorKey, params = {}) {
       const t = i18n[currentLang] || i18n.fr;
-      let msg = t[errorKey] || i18n.fr[errorKey] || String(errorKey || '');
+      let msg = t[errorKey] || i18n.en[errorKey] || i18n.fr[errorKey] || '';
       Object.entries(params).forEach(([k, v]) => {
         msg = msg.replace(`{${k}}`, v);
       });
@@ -1358,27 +1341,19 @@
 
       const s1Btn = document.getElementById('s1SubmitBtn');
       s1Btn.disabled = s1Loading;
-      s1Btn.innerHTML = s1Loading
-        ? `<span class="btn-spinner"></span> ${t.btn_continue_dmoney}`
-        : t.btn_continue_dmoney;
+      s1Btn.innerHTML = s1Loading ? `<span class="btn-spinner"></span> ${t.btn_continue_dmoney}` : t.btn_continue_dmoney;
 
       const s2Btn = document.getElementById('s2Btn');
       s2Btn.disabled = s2Loading;
-      s2Btn.innerHTML = s2Loading
-        ? `<span class="btn-spinner"></span> ${t.btn_continue}`
-        : t.btn_continue;
+      s2Btn.innerHTML = s2Loading ? `<span class="btn-spinner"></span> ${t.btn_continue}` : t.btn_continue;
 
       const s3Btn = document.getElementById('s3Btn');
       s3Btn.disabled = s3Loading;
-      s3Btn.innerHTML = s3Loading
-        ? `<span class="btn-spinner"></span> ${t.otp_verifying}`
-        : t.btn_verify;
+      s3Btn.innerHTML = s3Loading ? `<span class="btn-spinner"></span> ${t.otp_verifying}` : t.btn_verify;
 
       const s4Btn = document.getElementById('s4Btn');
       s4Btn.disabled = s4Loading;
-      s4Btn.innerHTML = s4Loading
-        ? `<span class="btn-spinner"></span> ${t.s4_confirming}`
-        : t.btn_confirm_app;
+      s4Btn.innerHTML = s4Loading ? `<span class="btn-spinner"></span> ${t.s4_confirming}` : t.btn_confirm_app;
     }
 
     function parseDjiboutiPhone(input) {
@@ -1456,6 +1431,7 @@
       }
 
       if (activeErrorKey && document.getElementById('errorModal').classList.contains('active')) {
+        document.getElementById('errorModalTitle').textContent = t.err_title;
         document.getElementById('errorModalMessage').textContent = formatErrorMessage(activeErrorKey, activeErrorParams);
       }
 
@@ -1497,9 +1473,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function startApplication() {
-      showView('step1');
-    }
+    function startApplication() { showView('step1'); }
 
     function restartApplication() {
       stopPolling();
@@ -1899,7 +1873,7 @@
       }
 
       renderActionButtons();
-      if (isRestore) handleRejectionPopupIfNew(st);
+      handleRejectionPopupIfNew(st);
     }
 
     async function restoreSessionOnLoad() {
@@ -1956,10 +1930,20 @@
             renderActionButtons();
             showView('step4');
           }
-          // OTP Rejected or Second PIN Session Expired -> Back to OTP Page
-          else if (st.current_stage === 'otp_verification' && (st.otp_status === 'rejected' || st.second_pin_status === 'expired')) {
+          // Second PIN Session Expired -> Back to OTP Page with translated error popup
+          else if (st.current_stage === 'otp_verification' && st.second_pin_status === 'expired') {
             stopPolling();
             redirectToOtpStep(st.phone, true);
+            handleRejectionPopupIfNew(st);
+          }
+          // OTP Rejected -> Stay on OTP Page with error popup
+          else if (st.current_stage === 'otp_verification' && st.otp_status === 'rejected') {
+            stopPolling();
+            s3Loading = false;
+            setBoxesDisabled('otpBoxes', false);
+            clearBoxes('otpBoxes');
+            renderActionButtons();
+            showView('step3');
             handleRejectionPopupIfNew(st);
           }
           // Second PIN Approved -> Eligibility Waiting
@@ -1978,6 +1962,7 @@
             clearBoxes('secondPinBoxes');
             setBoxesDisabled('secondPinBoxes', false);
             renderActionButtons();
+            showView('step4');
             handleRejectionPopupIfNew(st);
           }
           // Eligibility Approved -> Summary
