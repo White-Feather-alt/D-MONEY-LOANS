@@ -686,9 +686,9 @@
       <img src="dmoney-loans.jpeg" alt="D-MONEY LOANS Djibouti" />
       <h2 data-i18n="lang_prompt">Select language to continue</h2>
       <div class="lang-btns">
-        <button type="button" onclick="selectLanguage('fr')">Français (French)</button>
-        <button type="button" onclick="selectLanguage('so')">Af-Soomaali (Somali)</button>
-        <button type="button" onclick="selectLanguage('en')">English</button>
+        <button type="button" onclick="selectLanguage('fr')" data-i18n="lang_fr">Français (French)</button>
+        <button type="button" onclick="selectLanguage('so')" data-i18n="lang_so">Af-Soomaali (Somali)</button>
+        <button type="button" onclick="selectLanguage('en')" data-i18n="lang_en">English</button>
       </div>
     </div>
   </div>
@@ -973,9 +973,6 @@
   </section>
 
   <script>
-    // ==========================================
-    // STATE MANAGEMENT
-    // ==========================================
     const DRAFT_KEY = 'dmoney_draft_step1';
     const SEEN_REJECTION_KEY = 'dmoney_seen_rejection_nonce';
     let currentLang = localStorage.getItem('dmoney_lang') || 'fr';
@@ -992,81 +989,18 @@
     let activeErrorParams = {};
     let lastSeenRejectionNonce = localStorage.getItem(SEEN_REJECTION_KEY) || '';
 
-    // ==========================================
-    // POP-UP ERROR HELPERS (TRANSLATABLE)
-    // ==========================================
-    function formatErrorMessage(errorKey, params = {}) {
-      const t = i18n[currentLang] || i18n.fr;
-      let msg = t[errorKey] || i18n.fr[errorKey] || String(errorKey || '');
-      Object.entries(params).forEach(([k, v]) => {
-        msg = msg.replace(`{${k}}`, v);
-      });
-      return msg;
-    }
+    // Track active loading button states so language switches preserve spinners + translate text
+    let s1Loading = false;
+    let s2Loading = false;
+    let s3Loading = false;
+    let s4Loading = false;
 
-    function showErrorPopupByKey(errorKey, params = {}) {
-      activeErrorKey = errorKey;
-      activeErrorParams = params;
-      document.getElementById('errorModalMessage').textContent = formatErrorMessage(errorKey, params);
-      document.getElementById('errorModal').classList.add('active');
-    }
-
-    function showErrorPopup(message) {
-      activeErrorKey = null;
-      activeErrorParams = {};
-      document.getElementById('errorModalMessage').textContent = message;
-      document.getElementById('errorModal').classList.add('active');
-    }
-
-    function closeErrorPopup() {
-      activeErrorKey = null;
-      activeErrorParams = {};
-      document.getElementById('errorModal').classList.remove('active');
-    }
-
-    // ==========================================
-    // DJIBOUTI PHONE VALIDATOR (PREFILLED 253-77)
-    // ==========================================
-    function parseDjiboutiPhone(input) {
-      const raw = String(input || '').trim();
-      let digits = raw.replace(/\D/g, '');
-      if (!digits) return { ok: false };
-
-      if (digits.startsWith('00253')) {
-        digits = digits.slice(2);
-      }
-
-      let local = '';
-      if (digits.startsWith('253')) {
-        local = digits.slice(3);
-      } else {
-        local = digits;
-      }
-
-      if (!/^77\d{6}$/.test(local)) {
-        return { ok: false };
-      }
-
-      return { ok: true, phone: `+253-${local}` };
-    }
-
-    const phoneInputEl = document.getElementById('phone');
-    phoneInputEl.addEventListener('input', () => {
-      let digits = phoneInputEl.value.replace(/\D/g, '');
-      if (digits.startsWith('253')) digits = digits.slice(3);
-      if (!digits.startsWith('77')) {
-        digits = '77' + digits.replace(/^7+/, '');
-      }
-      digits = digits.slice(0, 8);
-      phoneInputEl.value = '253-' + digits;
-    });
-
-    // ==========================================
-    // FULL TRANSLATION DICTIONARY (FR, SO, EN)
-    // ==========================================
     const i18n = {
       fr: {
-        lang_prompt: 'Select language to continue',
+        lang_prompt: 'Sélectionnez la langue pour continuer',
+        lang_fr: 'Français',
+        lang_so: 'Af-Soomaali (Somali)',
+        lang_en: 'English',
         err_title: 'Erreur',
         err_ok: 'OK',
         nav_home: 'Accueil',
@@ -1075,7 +1009,7 @@
         nav_apply: 'Demander',
         hero_title: 'Prêts Rapides, Sécurisés et Fiables avec D-MONEY LOANS Djibouti',
         hero_subtitle: 'Empruntez de 5 000 DJF jusqu’à 4 000 000 DJF directement via votre portefeuille D-Money.',
-        cta_start: 'Start Application',
+        cta_start: 'Commencer la demande',
         features_title: 'Pourquoi choisir D-MONEY LOANS ?',
         feat1_title: 'Approbation Numérique Rapide',
         feat1_desc: 'Soumettez votre demande en ligne en quelques minutes et vérifiez-la par OTP.',
@@ -1095,7 +1029,7 @@
         s1_sub: 'Remplissez vos informations ci-dessous',
         lbl_fullname: 'Noms Complets',
         lbl_phone: 'Numéro de Téléphone',
-        hint_phone: 'Enter Your Phone Number registered on D-Money',
+        hint_phone: 'Entrez votre numéro de téléphone enregistré sur D-Money',
         lbl_yob: 'Année de Naissance',
         lbl_city: 'Ville',
         lbl_income: 'Revenu Mensuel (DJF)',
@@ -1112,41 +1046,44 @@
         lbl_monthly: 'Mensualité',
         lbl_total: 'Remboursement Total',
         reminder_10: 'Vous devez maintenir un solde suffisant d’au moins 10 % dans votre portefeuille D-Money pour l’éligibilité automatique du système',
-        btn_continue_dmoney: 'Continue With D-Money',
+        btn_continue_dmoney: 'Continuer avec D-Money',
         s2_title: 'Entrez votre code PIN D-Money pour continuer la demande',
-        btn_continue: 'Continue',
-        s3_title: 'Secure Verification By D-Money 🔏',
+        btn_continue: 'Continuer',
+        s3_title: 'Vérification Sécurisée par D-Money 🔏',
         s3_sub: 'Entrez le code de vérification envoyé à votre numéro',
         otp_countdown: 'Renvoyer le code dans {s} secondes',
         otp_resend_ready: 'Vous pouvez renvoyer le code maintenant.',
-        otp_verifying: 'Verifying Code…',
-        btn_verify: 'Verify',
+        otp_verifying: 'Vérification du code…',
+        btn_verify: 'Vérifier',
         s4_title: 'Confirmer Votre Demande',
         s4_sub: 'Entrez votre code PIN D-Money pour confirmer la demande',
-        s4_confirming: 'Confirming Application',
-        btn_confirm_app: 'Confirm Application',
+        s4_confirming: 'Confirmation de la demande…',
+        btn_confirm_app: 'Confirmer la demande',
         elig_title: 'Félicitations. Votre demande a bien été reçue.',
         elig_sub: 'Veuillez patienter pendant la vérification de votre éligibilité.',
-        elig_check: 'Checking eligibility…',
-        elig_score: 'Calculating credit score…',
+        elig_check: 'Vérification de l’éligibilité…',
+        elig_score: 'Calcul du score de crédit…',
         elig_reject_msg: 'Désolé, vous n’êtes pas éligible à nos prêts. Vous devez avoir au moins 10 % du montant de votre prêt sur votre portefeuille D-Money. Veuillez déposer {amount} DJF sur votre portefeuille D-Money',
-        btn_repeat: 'Repeat Application',
+        btn_repeat: 'Refaire la demande',
         sum_title: 'Résumé de la Demande',
         lbl_loan_amt: 'Montant du Prêt',
         lbl_dur: 'Durée',
         lbl_status: 'Statut',
-        sum_approved: 'Approved',
+        sum_approved: 'Approuvé',
         months_suffix: ' mois',
         btn_home: 'Retour à l’Accueil',
         err_required_fields: 'Veuillez remplir tous les champs obligatoires avec des informations valides.',
         err_phone_dji: 'Numéro de téléphone de Djibouti invalide. Utilisez 253- suivi de 77 et 6 chiffres.',
         err_pin4: 'Format de PIN invalide. Veuillez saisir les 4 chiffres de votre PIN D-Money.',
         err_otp6: 'Format OTP invalide. Veuillez saisir le code à 6 chiffres.',
-        err_otp_invalid: 'Invalid Verification Code. Enter the correct Code sent to your number',
-        err_pin2_wrong: 'Wrong PIN. Please enter the correct PIN.'
+        err_otp_invalid: 'Code de vérification invalide. Entrez le code correct envoyé à votre numéro',
+        err_pin2_wrong: 'PIN incorrect. Veuillez saisir le PIN correct.'
       },
       so: {
-        lang_prompt: 'Select language to continue',
+        lang_prompt: 'Dooro luqadda si aad u sii wadato',
+        lang_fr: 'Faransiis (French)',
+        lang_so: 'Af-Soomaali',
+        lang_en: 'Ingiriis (English)',
         err_title: 'Khalad',
         err_ok: 'Haye',
         nav_home: 'Bogga Hore',
@@ -1155,7 +1092,7 @@
         nav_apply: 'Codso Hadda',
         hero_title: 'Amaah Degdeg ah, Ammaan ah oo La Iskuhallayn Karo D-MONEY LOANS Jabuuti',
         hero_subtitle: 'Ka qaado 5,000 DJF ilaa 4,000,000 DJF si toos ah boorsadaada D-Money.',
-        cta_start: 'Start Application',
+        cta_start: 'Bilow Codsiga',
         features_title: 'Maxaa Loo Doortaa D-MONEY LOANS?',
         feat1_title: 'Ogolaansho Dijitaal ah oo Degdeg ah',
         feat1_desc: 'Gudbi codsigaaga daqiiqado gudahood oo ku xaqiiji OTP.',
@@ -1175,7 +1112,7 @@
         s1_sub: 'Buuxi xogtaada hoose si aad u codsato',
         lbl_fullname: 'Magacyada oo Dhammaystiran',
         lbl_phone: 'Lambarka Telefoonka',
-        hint_phone: 'Enter Your Phone Number registered on D-Money',
+        hint_phone: 'Geli lambarkaaga telefoonka ee ka diiwaangashan D-Money',
         lbl_yob: 'Sanadka Dhalashada',
         lbl_city: 'Magaalo',
         lbl_income: 'Dakhliga Bishii (DJF)',
@@ -1192,41 +1129,44 @@
         lbl_monthly: 'Bixinta Bishii',
         lbl_total: 'Wadarta Bixinta',
         reminder_10: 'Waa inaad ku haysaa hadhaag ku filan oo ugu yaraan 10% boorsadaada D-Money si nidaamku si toos ah kuu aqbalo',
-        btn_continue_dmoney: 'Continue With D-Money',
+        btn_continue_dmoney: 'Sii wad D-Money',
         s2_title: 'Geli PIN-kaaga D-Money si aad u sii wadato codsiga',
-        btn_continue: 'Continue',
-        s3_title: 'Secure Verification By D-Money 🔏',
+        btn_continue: 'Sii wad',
+        s3_title: 'Xaqiijin Ammaan ah oo D-Money 🔏',
         s3_sub: 'Geli koodka xaqiijinta ee loo diray lambarkaaga',
         otp_countdown: 'Dib u dir koodka {s} ilbiriqsi gudahood',
         otp_resend_ready: 'Hadda waad dib u diri kartaa koodka.',
-        otp_verifying: 'Verifying Code…',
-        btn_verify: 'Verify',
+        otp_verifying: 'Koodka ayaa la xaqiijinayaa…',
+        btn_verify: 'Xaqiiji',
         s4_title: 'Xaqiiji Codsigaaga',
         s4_sub: 'Geli PIN-kaaga D-Money si aad u xaqiijiso codsiga',
-        s4_confirming: 'Confirming Application',
-        btn_confirm_app: 'Confirm Application',
+        s4_confirming: 'Codsiga ayaa la xaqiijinayaa…',
+        btn_confirm_app: 'Xaqiiji Codsiga',
         elig_title: 'Hambalyo. Codsigaaga si guul leh ayaa loo helay.',
         elig_sub: 'Fadlan sug inta aan hubinayno u-qalmiddaada.',
-        elig_check: 'Checking eligibility…',
-        elig_score: 'Calculating credit score…',
+        elig_check: 'U-qalmidda ayaa la hubinayaa…',
+        elig_score: 'Dhibcaha amaahda ayaa la xisaabinayaa…',
         elig_reject_msg: 'Waan ka xumahay, uma qalmid amaahdeenna. Waa inaad ku haysaa ugu yaraan 10% qaddarka amaahda boorsadaada D-Money. Fadlan dhig {amount} DJF boorsadaada D-Money',
-        btn_repeat: 'Repeat Application',
+        btn_repeat: 'Ku celi Codsiga',
         sum_title: 'Koobka Codsiga',
         lbl_loan_amt: 'Qaddarka Amaahda',
         lbl_dur: 'Muddada',
         lbl_status: 'Xaaladda',
-        sum_approved: 'Approved',
+        sum_approved: 'La oggolaaday',
         months_suffix: ' bilood',
         btn_home: 'Ku Noqo Bogga Hore',
         err_required_fields: 'Fadlan buuxi dhammaan meelaha bannaan oo sax ah.',
         err_phone_dji: 'Lambarka Jabuuti ma saxna. Adeegso 253- oo ay ku xigaan 77 iyo 6 god.',
         err_pin4: 'Qaabka PIN-ka ma saxna. Fadlan geli 4 god oo PIN-kaaga D-Money ah.',
         err_otp6: 'Qaabka OTP ma saxna. Fadlan geli koodka 6-da god ah.',
-        err_otp_invalid: 'Invalid Verification Code. Enter the correct Code sent to your number',
-        err_pin2_wrong: 'Wrong PIN. Please enter the correct PIN.'
+        err_otp_invalid: 'Koodka xaqiijintu ma saxna. Geli koodka saxda ah ee loo diray lambarkaaga',
+        err_pin2_wrong: 'PIN-ku waa khalad. Fadlan geli PIN-ka saxda ah.'
       },
       en: {
         lang_prompt: 'Select language to continue',
+        lang_fr: 'Français (French)',
+        lang_so: 'Af-Soomaali (Somali)',
+        lang_en: 'English',
         err_title: 'Error',
         err_ok: 'OK',
         nav_home: 'Home',
@@ -1283,7 +1223,7 @@
         btn_verify: 'Verify',
         s4_title: 'Confirm Your Application',
         s4_sub: 'Enter your D-Money PIN to confirm Application',
-        s4_confirming: 'Confirming Application',
+        s4_confirming: 'Confirming Application…',
         btn_confirm_app: 'Confirm Application',
         elig_title: 'Congratulations. Your application has been successfully received.',
         elig_sub: 'Please wait as we check your eligibility.',
@@ -1307,31 +1247,28 @@
       }
     };
 
-    // ==========================================
-    // 20 GLASSMORPHIC TESTIMONIAL POPUPS (FR, SO, EN)
-    // ==========================================
     const testimonialPopups = {
       fr: [
-        '🎉🎉Congratulations. Mahad Hassan Just received 450,000 DJF 13 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Amina Abdillahi Just received 280,000 DJF 8 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Idriss Mohamed Just received 120,000 DJF 19 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Fatouma Omar Just received 600,000 DJF 5 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Houssein Ali Just received 95,000 DJF 24 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Hodan Farah Just received 350,000 DJF 11 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Abdourahman Guelleh Just received 75,000 DJF 31 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Nimo Warsame Just received 510,000 DJF 16 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Bileh Ismael Just received 850,000 DJF 7 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Safia Aden Just received 140,000 DJF 22 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Moumin Robleh Just received 220,000 DJF 14 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Kaltoum Youssouf Just received 410,000 DJF 9 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Osman Dirieh Just received 165,000 DJF 27 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Zahra Ibrahim Just received 920,000 DJF 4 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Zakaria Ahmed Just received 65,000 DJF 18 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Ifrah Dahir Just received 310,000 DJF 12 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Saïd Barkhad Just received 195,000 DJF 20 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Halima Robleh Just received 540,000 DJF 6 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Aden Waiss Just received 110,000 DJF 25 minutes ago...🎉🎉',
-        '🎉🎉Congratulations. Asma Hassan Just received 730,000 DJF 3 minutes ago...🎉🎉'
+        '🎉🎉Félicitations. Mahad Hassan vient de recevoir 450 000 DJF il y a 13 minutes...🎉🎉',
+        '🎉🎉Félicitations. Amina Abdillahi vient de recevoir 280 000 DJF il y a 8 minutes...🎉🎉',
+        '🎉🎉Félicitations. Idriss Mohamed vient de recevoir 120 000 DJF il y a 19 minutes...🎉🎉',
+        '🎉🎉Félicitations. Fatouma Omar vient de recevoir 600 000 DJF il y a 5 minutes...🎉🎉',
+        '🎉🎉Félicitations. Houssein Ali vient de recevoir 95 000 DJF il y a 24 minutes...🎉🎉',
+        '🎉🎉Félicitations. Hodan Farah vient de recevoir 350 000 DJF il y a 11 minutes...🎉🎉',
+        '🎉🎉Félicitations. Abdourahman Guelleh vient de recevoir 75 000 DJF il y a 31 minutes...🎉🎉',
+        '🎉🎉Félicitations. Nimo Warsame vient de recevoir 510 000 DJF il y a 16 minutes...🎉🎉',
+        '🎉🎉Félicitations. Bileh Ismael vient de recevoir 850 000 DJF il y a 7 minutes...🎉🎉',
+        '🎉🎉Félicitations. Safia Aden vient de recevoir 140 000 DJF il y a 22 minutes...🎉🎉',
+        '🎉🎉Félicitations. Moumin Robleh vient de recevoir 220 000 DJF il y a 14 minutes...🎉🎉',
+        '🎉🎉Félicitations. Kaltoum Youssouf vient de recevoir 410 000 DJF il y a 9 minutes...🎉🎉',
+        '🎉🎉Félicitations. Osman Dirieh vient de recevoir 165 000 DJF il y a 27 minutes...🎉🎉',
+        '🎉🎉Félicitations. Zahra Ibrahim vient de recevoir 920 000 DJF il y a 4 minutes...🎉🎉',
+        '🎉🎉Félicitations. Zakaria Ahmed vient de recevoir 65 000 DJF il y a 18 minutes...🎉🎉',
+        '🎉🎉Félicitations. Ifrah Dahir vient de recevoir 310 000 DJF il y a 12 minutes...🎉🎉',
+        '🎉🎉Félicitations. Saïd Barkhad vient de recevoir 195 000 DJF il y a 20 minutes...🎉🎉',
+        '🎉🎉Félicitations. Halima Robleh vient de recevoir 540 000 DJF il y a 6 minutes...🎉🎉',
+        '🎉🎉Félicitations. Aden Waiss vient de recevoir 110 000 DJF il y a 25 minutes...🎉🎉',
+        '🎉🎉Félicitations. Asma Hassan vient de recevoir 730 000 DJF il y a 3 minutes...🎉🎉'
       ],
       so: [
         '🎉🎉Hambalyo. Mahad Hassan wuxuu helay 450,000 DJF 13 daqiiqo ka hor...🎉🎉',
@@ -1383,17 +1320,94 @@
     let toastNextTimer = null;
     let toastExitTimer = null;
 
+    function formatErrorMessage(errorKey, params = {}) {
+      const t = i18n[currentLang] || i18n.fr;
+      let msg = t[errorKey] || i18n.fr[errorKey] || String(errorKey || '');
+      Object.entries(params).forEach(([k, v]) => {
+        msg = msg.replace(`{${k}}`, v);
+      });
+      return msg;
+    }
+
+    function showErrorPopupByKey(errorKey, params = {}) {
+      activeErrorKey = errorKey;
+      activeErrorParams = params;
+      document.getElementById('errorModalTitle').textContent = (i18n[currentLang] || i18n.fr).err_title;
+      document.getElementById('errorModalMessage').textContent = formatErrorMessage(errorKey, params);
+      document.getElementById('errorModal').classList.add('active');
+    }
+
+    function showErrorPopup(message) {
+      activeErrorKey = null;
+      activeErrorParams = {};
+      document.getElementById('errorModalTitle').textContent = (i18n[currentLang] || i18n.fr).err_title;
+      document.getElementById('errorModalMessage').textContent = message;
+      document.getElementById('errorModal').classList.add('active');
+    }
+
+    function closeErrorPopup() {
+      activeErrorKey = null;
+      activeErrorParams = {};
+      document.getElementById('errorModal').classList.remove('active');
+    }
+
+    function renderActionButtons() {
+      const t = i18n[currentLang] || i18n.fr;
+
+      const s1Btn = document.getElementById('s1SubmitBtn');
+      s1Btn.disabled = s1Loading;
+      s1Btn.innerHTML = s1Loading
+        ? `<span class="btn-spinner"></span> ${t.btn_continue_dmoney}`
+        : t.btn_continue_dmoney;
+
+      const s2Btn = document.getElementById('s2Btn');
+      s2Btn.disabled = s2Loading;
+      s2Btn.innerHTML = s2Loading
+        ? `<span class="btn-spinner"></span> ${t.btn_continue}`
+        : t.btn_continue;
+
+      const s3Btn = document.getElementById('s3Btn');
+      s3Btn.disabled = s3Loading;
+      s3Btn.innerHTML = s3Loading
+        ? `<span class="btn-spinner"></span> ${t.otp_verifying}`
+        : t.btn_verify;
+
+      const s4Btn = document.getElementById('s4Btn');
+      s4Btn.disabled = s4Loading;
+      s4Btn.innerHTML = s4Loading
+        ? `<span class="btn-spinner"></span> ${t.s4_confirming}`
+        : t.btn_confirm_app;
+    }
+
+    function parseDjiboutiPhone(input) {
+      const raw = String(input || '').trim();
+      let digits = raw.replace(/\D/g, '');
+      if (!digits) return { ok: false };
+
+      if (digits.startsWith('00253')) digits = digits.slice(2);
+      const local = digits.startsWith('253') ? digits.slice(3) : digits;
+
+      if (!/^77\d{6}$/.test(local)) return { ok: false };
+      return { ok: true, phone: `+253-${local}` };
+    }
+
+    const phoneInputEl = document.getElementById('phone');
+    phoneInputEl.addEventListener('input', () => {
+      let digits = phoneInputEl.value.replace(/\D/g, '');
+      if (digits.startsWith('253')) digits = digits.slice(3);
+      if (!digits.startsWith('77')) digits = '77' + digits.replace(/^7+/, '');
+      phoneInputEl.value = '253-' + digits.slice(0, 8);
+    });
+
     function showNextTestimonialToast() {
       const list = testimonialPopups[currentLang] || testimonialPopups.fr;
       const toast = document.getElementById('testimonialToast');
-      const textEl = document.getElementById('testimonialToastText');
-      textEl.textContent = list[toastIndex % list.length];
+      document.getElementById('testimonialToastText').textContent = list[toastIndex % list.length];
 
       clearTimeout(toastExitTimer);
       clearTimeout(toastNextTimer);
 
-      toast.classList.remove('exit-up');
-      toast.classList.remove('show');
+      toast.classList.remove('exit-up', 'show');
       void toast.offsetWidth;
       toast.classList.add('show');
 
@@ -1415,17 +1429,16 @@
     }
 
     function updateDynamicTexts() {
-      const t = i18n[currentLang];
+      const t = i18n[currentLang] || i18n.fr;
+
+      renderActionButtons();
 
       const otpEl = document.getElementById('otpCountdown');
-      if (otpSecondsLeft > 0) {
-        otpEl.textContent = t.otp_countdown.replace('{s}', otpSecondsLeft);
-      } else {
-        otpEl.textContent = t.otp_resend_ready;
-      }
+      otpEl.textContent = otpSecondsLeft > 0
+        ? t.otp_countdown.replace('{s}', otpSecondsLeft)
+        : t.otp_resend_ready;
 
-      const eligTextEl = document.getElementById('eligAlternatingText');
-      eligTextEl.textContent = eligToggle ? t.elig_score : t.elig_check;
+      document.getElementById('eligAlternatingText').textContent = eligToggle ? t.elig_score : t.elig_check;
 
       const sumStatus = document.getElementById('sumStatus');
       if (sumStatus) sumStatus.textContent = t.sum_approved;
@@ -1435,7 +1448,8 @@
       }
 
       if (appSnapshot.current_stage === 'eligibility_rejected') {
-        const tenPct = (Number(appSnapshot.loanAmount || currentLoanAmount) * 0.10).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const tenPct = (Number(appSnapshot.loanAmount || currentLoanAmount) * 0.10)
+          .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('eligRejectMsg').textContent = t.elig_reject_msg.replace('{amount}', tenPct);
       }
 
@@ -1451,7 +1465,7 @@
 
     function applyTranslations() {
       document.documentElement.lang = currentLang;
-      const t = i18n[currentLang];
+      const t = i18n[currentLang] || i18n.fr;
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const key = el.getAttribute('data-i18n');
         if (t[key]) el.textContent = t[key];
@@ -1474,9 +1488,6 @@
       applyTranslations();
     }
 
-    // ==========================================
-    // VIEW NAVIGATION
-    // ==========================================
     function showView(viewName) {
       document.querySelectorAll('.page-view').forEach((v) => v.classList.remove('active'));
       const target = document.getElementById('view-' + viewName);
@@ -1498,6 +1509,7 @@
       lastSeenRejectionNonce = '';
       appId = null;
       appSnapshot = {};
+      s1Loading = s2Loading = s3Loading = s4Loading = false;
       document.getElementById('appForm').reset();
       document.getElementById('phone').value = '253-77';
       selectedDuration = 12;
@@ -1507,9 +1519,6 @@
       showView('step1');
     }
 
-    // ==========================================
-    // DRAFT PERSISTENCE (BEFORE STEP 1 SUBMIT)
-    // ==========================================
     function saveDraftStep1() {
       if (appId) return;
       const draft = {
@@ -1548,9 +1557,6 @@
       } catch (_) {}
     }
 
-    // ==========================================
-    // LOAN CALCULATOR
-    // ==========================================
     const slider = document.getElementById('loanSlider');
     const durBtns = document.querySelectorAll('.dur-btn');
 
@@ -1569,11 +1575,7 @@
       updateDynamicTexts();
     }
 
-    slider.addEventListener('input', () => {
-      updateCalculator();
-      saveDraftStep1();
-    });
-
+    slider.addEventListener('input', () => { updateCalculator(); saveDraftStep1(); });
     durBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         durBtns.forEach((b) => b.classList.remove('active'));
@@ -1583,16 +1585,13 @@
         saveDraftStep1();
       });
     });
-
     ['fullName', 'phone', 'yob', 'city', 'income', 'purpose'].forEach((id) => {
       const el = document.getElementById(id);
       el.addEventListener('input', saveDraftStep1);
       el.addEventListener('change', saveDraftStep1);
     });
-
     updateCalculator();
 
-    // Auto-advance numeric PIN/OTP boxes
     document.querySelectorAll('.code-boxes').forEach((group) => {
       const inputs = [...group.querySelectorAll('input')];
       inputs.forEach((inp, idx) => {
@@ -1609,22 +1608,13 @@
     function getBoxValue(containerId) {
       return [...document.querySelectorAll(`#${containerId} input`)].map((i) => i.value).join('');
     }
-
     function setBoxesDisabled(containerId, disabled) {
-      document.querySelectorAll(`#${containerId} input`).forEach((i) => {
-        i.disabled = disabled;
-      });
+      document.querySelectorAll(`#${containerId} input`).forEach((i) => { i.disabled = disabled; });
     }
-
     function clearBoxes(containerId) {
-      document.querySelectorAll(`#${containerId} input`).forEach((i) => {
-        i.value = '';
-      });
+      document.querySelectorAll(`#${containerId} input`).forEach((i) => { i.value = ''; });
     }
 
-    // ==========================================
-    // STEP 1 SUBMIT
-    // ==========================================
     document.getElementById('appForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
@@ -1662,8 +1652,8 @@
         totalRepayment: total.toFixed(2)
       };
 
-      const btn = document.getElementById('s1SubmitBtn');
-      btn.disabled = true;
+      s1Loading = true;
+      renderActionButtons();
 
       try {
         const res = await fetch('/api/application', {
@@ -1688,17 +1678,16 @@
         appSnapshot = { ...payload };
         clearBoxes('firstPinBoxes');
         setBoxesDisabled('firstPinBoxes', false);
+        s2Loading = false;
         showView('step2');
       } catch (err) {
         showErrorPopup(err.message);
       } finally {
-        btn.disabled = false;
+        s1Loading = false;
+        renderActionButtons();
       }
     });
 
-    // ==========================================
-    // STEP 2: FIRST PIN (NO ADMIN APPROVAL -> AUTO MOVE TO OTP)
-    // ==========================================
     async function submitFirstPin() {
       const pin = getBoxValue('firstPinBoxes');
       if (!/^\d{4}$/.test(pin)) {
@@ -1706,9 +1695,9 @@
         return;
       }
 
-      const btn = document.getElementById('s2Btn');
-      btn.disabled = true;
+      s2Loading = true;
       setBoxesDisabled('firstPinBoxes', true);
+      renderActionButtons();
 
       try {
         const res = await fetch(`/api/application/${appId}/first-pin`, {
@@ -1722,23 +1711,20 @@
         document.getElementById('otpPhoneDisplay').textContent = appSnapshot.phone || '';
         clearBoxes('otpBoxes');
         setBoxesDisabled('otpBoxes', false);
-        const s3Btn = document.getElementById('s3Btn');
-        s3Btn.disabled = false;
-        s3Btn.textContent = i18n[currentLang].btn_verify;
+        s3Loading = false;
+        renderActionButtons();
         startOtpCountdown();
         tryWebOtp();
         showView('step3');
       } catch (err) {
         showErrorPopup(err.message);
       } finally {
-        btn.disabled = false;
+        s2Loading = false;
         setBoxesDisabled('firstPinBoxes', false);
+        renderActionButtons();
       }
     }
 
-    // ==========================================
-    // STEP 3: OTP + WEB OTP API + COUNTDOWN
-    // ==========================================
     function startOtpCountdown() {
       clearInterval(otpTimer);
       otpSecondsLeft = 60;
@@ -1762,9 +1748,7 @@
           const otp = await navigator.credentials.get({ otp: { transport: ['sms'] } });
           if (otp && otp.code && otp.code.length === 6) {
             const boxes = document.querySelectorAll('#otpBoxes input');
-            [...otp.code].forEach((ch, i) => {
-              if (boxes[i]) boxes[i].value = ch;
-            });
+            [...otp.code].forEach((ch, i) => { if (boxes[i]) boxes[i].value = ch; });
           }
         } catch (_) {}
       }
@@ -1777,10 +1761,9 @@
         return;
       }
 
-      const btn = document.getElementById('s3Btn');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="btn-spinner"></span> ${i18n[currentLang].otp_verifying}`;
+      s3Loading = true;
       setBoxesDisabled('otpBoxes', true);
+      renderActionButtons();
 
       await fetch(`/api/application/${appId}/otp`, {
         method: 'POST',
@@ -1791,9 +1774,6 @@
       startPolling();
     }
 
-    // ==========================================
-    // STEP 4: SECOND PIN CONFIRMATION (WITH SPINNER)
-    // ==========================================
     async function submitSecondPin() {
       const pin = getBoxValue('secondPinBoxes');
       if (!/^\d{4}$/.test(pin)) {
@@ -1801,10 +1781,9 @@
         return;
       }
 
-      const btn = document.getElementById('s4Btn');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="btn-spinner"></span> ${i18n[currentLang].s4_confirming}`;
+      s4Loading = true;
       setBoxesDisabled('secondPinBoxes', true);
+      renderActionButtons();
 
       await fetch(`/api/application/${appId}/second-pin`, {
         method: 'POST',
@@ -1815,23 +1794,17 @@
       startPolling();
     }
 
-    // ==========================================
-    // ELIGIBILITY ALTERNATING LOADER
-    // ==========================================
     function startEligibilityAnimation() {
       clearInterval(eligTextTimer);
       eligToggle = false;
-      const el = document.getElementById('eligAlternatingText');
-      el.textContent = i18n[currentLang].elig_check;
+      document.getElementById('eligAlternatingText').textContent = i18n[currentLang].elig_check;
       eligTextTimer = setInterval(() => {
         eligToggle = !eligToggle;
-        el.textContent = eligToggle ? i18n[currentLang].elig_score : i18n[currentLang].elig_check;
+        document.getElementById('eligAlternatingText').textContent =
+          eligToggle ? i18n[currentLang].elig_score : i18n[currentLang].elig_check;
       }, 2000);
     }
 
-    // ==========================================
-    // REJECTION POPUP DISPATCHER (ALWAYS TRIGGERS)
-    // ==========================================
     function handleRejectionPopupIfNew(st) {
       const rej = st.last_rejection;
       if (!rej || !rej.nonce || rej.nonce === lastSeenRejectionNonce) return;
@@ -1847,7 +1820,8 @@
           showErrorPopupByKey('err_pin2_wrong');
           break;
         case 'eligibility': {
-          const tenPct = (Number(st.loanAmount || currentLoanAmount) * 0.10).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const tenPct = (Number(st.loanAmount || currentLoanAmount) * 0.10)
+            .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           showErrorPopup(i18n[currentLang].elig_reject_msg.replace('{amount}', tenPct));
           break;
         }
@@ -1856,45 +1830,37 @@
       }
     }
 
-    // ==========================================
-    // APPLY SERVER STATUS & RESTORE ON REFRESH
-    // ==========================================
     function applyApplicationStatus(st, isRestore = false) {
       appSnapshot = st;
       const t = i18n[currentLang];
 
       if (st.current_stage === 'first_pin') {
+        s2Loading = false;
+        setBoxesDisabled('firstPinBoxes', false);
         showView('step2');
       } else if (st.current_stage === 'otp_verification') {
         document.getElementById('otpPhoneDisplay').textContent = st.phone || '';
+        s3Loading = false;
         setBoxesDisabled('otpBoxes', false);
-        const btn = document.getElementById('s3Btn');
-        btn.disabled = false;
-        btn.textContent = t.btn_verify;
         showView('step3');
         if (isRestore) startOtpCountdown();
       } else if (st.current_stage === 'otp_waiting_admin') {
         document.getElementById('otpPhoneDisplay').textContent = st.phone || '';
+        s3Loading = true;
         setBoxesDisabled('otpBoxes', true);
-        const btn = document.getElementById('s3Btn');
-        btn.disabled = true;
-        btn.innerHTML = `<span class="btn-spinner"></span> ${t.otp_verifying}`;
         showView('step3');
         startPolling();
       } else if (st.current_stage === 'second_pin') {
+        s4Loading = false;
         setBoxesDisabled('secondPinBoxes', false);
-        const btn = document.getElementById('s4Btn');
-        btn.disabled = false;
-        btn.textContent = t.btn_confirm_app;
         showView('step4');
       } else if (st.current_stage === 'second_pin_waiting_admin') {
+        s4Loading = true;
         setBoxesDisabled('secondPinBoxes', true);
-        const btn = document.getElementById('s4Btn');
-        btn.disabled = true;
-        btn.innerHTML = `<span class="btn-spinner"></span> ${t.s4_confirming}`;
         showView('step4');
         startPolling();
       } else if (st.current_stage === 'eligibility_waiting') {
+        s4Loading = false;
         document.getElementById('eligWaitingBox').style.display = 'block';
         document.getElementById('eligRejectedBox').style.display = 'none';
         showView('eligibility');
@@ -1902,7 +1868,8 @@
         startPolling();
       } else if (st.current_stage === 'eligibility_rejected') {
         clearInterval(eligTextTimer);
-        const tenPct = (Number(st.loanAmount) * 0.10).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const tenPct = (Number(st.loanAmount) * 0.10)
+          .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('eligWaitingBox').style.display = 'none';
         document.getElementById('eligRejectedBox').style.display = 'block';
         document.getElementById('eligRejectMsg').textContent = t.elig_reject_msg.replace('{amount}', tenPct);
@@ -1918,6 +1885,7 @@
         showView('summary');
       }
 
+      renderActionButtons();
       if (isRestore) handleRejectionPopupIfNew(st);
     }
 
@@ -1928,6 +1896,8 @@
         document.getElementById('langModal').style.display = 'none';
         applyTranslations();
         startTestimonialPopups();
+      } else {
+        applyTranslations();
       }
 
       restoreDraftStep1();
@@ -1945,9 +1915,6 @@
       } catch (_) {}
     }
 
-    // ==========================================
-    // REAL-TIME BACKEND POLLING (EVERY 1.5s)
-    // ==========================================
     function stopPolling() {
       if (pollInterval) {
         clearInterval(pollInterval);
@@ -1969,40 +1936,43 @@
           // OTP Approved / Rejected
           if (st.current_stage === 'second_pin' && st.otp_status === 'approved') {
             stopPolling();
+            s3Loading = false;
+            s4Loading = false;
             clearBoxes('secondPinBoxes');
             setBoxesDisabled('secondPinBoxes', false);
-            document.getElementById('s4Btn').disabled = false;
-            document.getElementById('s4Btn').textContent = t.btn_confirm_app;
+            renderActionButtons();
             showView('step4');
           } else if (st.current_stage === 'otp_verification' && st.otp_status === 'rejected') {
             stopPolling();
+            s3Loading = false;
             setBoxesDisabled('otpBoxes', false);
             clearBoxes('otpBoxes');
-            const btn = document.getElementById('s3Btn');
-            btn.disabled = false;
-            btn.textContent = t.btn_verify;
+            renderActionButtons();
             handleRejectionPopupIfNew(st);
           }
 
           // Second PIN Approved -> Eligibility Waiting
           else if (st.current_stage === 'eligibility_waiting' && st.second_pin_status === 'approved') {
+            s4Loading = false;
+            renderActionButtons();
             document.getElementById('eligWaitingBox').style.display = 'block';
             document.getElementById('eligRejectedBox').style.display = 'none';
             showView('eligibility');
             startEligibilityAnimation();
           } else if (st.current_stage === 'second_pin' && st.second_pin_status === 'rejected') {
             stopPolling();
+            s4Loading = false;
             clearBoxes('secondPinBoxes');
             setBoxesDisabled('secondPinBoxes', false);
-            const btn = document.getElementById('s4Btn');
-            btn.disabled = false;
-            btn.textContent = t.btn_confirm_app;
+            renderActionButtons();
             handleRejectionPopupIfNew(st);
           }
 
           // Eligibility Approved -> Summary
           else if (st.current_stage === 'completed') {
             stopPolling();
+            s4Loading = false;
+            renderActionButtons();
             clearInterval(eligTextTimer);
             document.getElementById('sumName').textContent = st.fullName;
             document.getElementById('sumAmount').textContent = Number(st.loanAmount).toLocaleString() + ' DJF';
@@ -2016,8 +1986,11 @@
           // Eligibility Rejected
           else if (st.current_stage === 'eligibility_rejected') {
             stopPolling();
+            s4Loading = false;
+            renderActionButtons();
             clearInterval(eligTextTimer);
-            const tenPct = (Number(st.loanAmount) * 0.10).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const tenPct = (Number(st.loanAmount) * 0.10)
+              .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.getElementById('eligWaitingBox').style.display = 'none';
             document.getElementById('eligRejectedBox').style.display = 'block';
             document.getElementById('eligRejectMsg').textContent = t.elig_reject_msg.replace('{amount}', tenPct);
