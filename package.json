@@ -1,6 +1,6 @@
 {
   "name": "dmoney-loans-djibouti",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "D-MONEY LOANS Djibouti digital application portal with Telegram Bot admin approval workflow",
   "main": "server.js",
   "scripts": {
