@@ -989,7 +989,6 @@
     let activeErrorParams = {};
     let lastSeenRejectionNonce = localStorage.getItem(SEEN_REJECTION_KEY) || '';
 
-    // Track active loading button states so language switches preserve spinners + translate text
     let s1Loading = false;
     let s2Loading = false;
     let s3Loading = false;
@@ -1077,7 +1076,7 @@
         err_pin4: 'Format de PIN invalide. Veuillez saisir les 4 chiffres de votre PIN D-Money.',
         err_otp6: 'Format OTP invalide. Veuillez saisir le code à 6 chiffres.',
         err_otp_invalid: 'Code de vérification invalide. Entrez le code correct envoyé à votre numéro',
-        err_pin2_wrong: 'PIN incorrect. Veuillez saisir le PIN correct.'
+        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue'
       },
       so: {
         lang_prompt: 'Dooro luqadda si aad u sii wadato',
@@ -1160,7 +1159,7 @@
         err_pin4: 'Qaabka PIN-ka ma saxna. Fadlan geli 4 god oo PIN-kaaga D-Money ah.',
         err_otp6: 'Qaabka OTP ma saxna. Fadlan geli koodka 6-da god ah.',
         err_otp_invalid: 'Koodka xaqiijintu ma saxna. Geli koodka saxda ah ee loo diray lambarkaaga',
-        err_pin2_wrong: 'PIN-ku waa khalad. Fadlan geli PIN-ka saxda ah.'
+        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue'
       },
       en: {
         lang_prompt: 'Select language to continue',
@@ -1243,7 +1242,7 @@
         err_pin4: 'Invalid PIN format. Please enter all 4 digits of your D-Money PIN.',
         err_otp6: 'Invalid OTP format. Please enter the 6-digit verification code.',
         err_otp_invalid: 'Invalid Verification Code. Enter the correct Code sent to your number',
-        err_pin2_wrong: 'Wrong PIN. Please enter the correct PIN.'
+        err_pin2_wrong: 'Invalid Pin. Enter the Correct Pin to Continue'
       }
     };
 
