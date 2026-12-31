@@ -397,7 +397,7 @@
     }
 
     .workflow-wrap {
-      max-width: 580px;
+      max-width: 640px;
       margin: 40px auto;
       padding: 0 16px;
     }
@@ -543,6 +543,108 @@
       color: var(--primary);
     }
 
+    /* Document Upload Styles */
+    .doc-badge {
+      display: inline-block;
+      background: #EAF0F8;
+      color: var(--primary);
+      border: 1.5px solid var(--accent);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+      margin: 0 auto 12px;
+    }
+
+    .doc-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+      background: #FAFBFD;
+    }
+
+    .doc-card-header {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.98rem;
+      margin-bottom: 12px;
+    }
+
+    .doc-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .doc-action-btn {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--primary);
+      background: #FFFFFF;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .doc-action-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--accent);
+    }
+
+    .doc-action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .doc-preview-box {
+      margin-top: 14px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #FFFFFF;
+      text-align: center;
+    }
+
+    .doc-preview-box img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto 10px;
+    }
+
+    .doc-preview-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .doc-replace-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--danger);
+      background: #FFEBEE;
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .doc-replace-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .code-boxes {
       display: flex;
       justify-content: center;
@@ -657,6 +759,7 @@
     @media (max-width: 768px) {
       .features-grid { grid-template-columns: 1fr; }
       .code-box { width: 42px; height: 50px; }
+      .doc-actions { grid-template-columns: 1fr; }
       .toast-testimonial { left: 14px; bottom: 14px; width: calc(100% - 28px); }
     }
   </style>
@@ -858,6 +961,62 @@
     </div>
   </section>
 
+  <!-- DOCUMENT UPLOAD STEP: NATIONAL ID -->
+  <section id="view-documents" class="page-view">
+    <div class="workflow-wrap">
+      <div class="card">
+        <div class="card-logo"><img src="dmoney-loans.jpeg" alt="D-MONEY LOANS" /></div>
+        <div style="text-align:center;">
+          <span class="doc-badge" data-i18n="doc_type">NATIONAL ID</span>
+        </div>
+        <h2 data-i18n="doc_title">Upload Your Documents to Proceed</h2>
+        <p class="subtitle" data-i18n="doc_instruction">Take a clear photo of both sides of your National ID Card.</p>
+
+        <!-- FRONT UPLOAD FIELD -->
+        <div class="doc-card">
+          <div class="doc-card-header" data-i18n="doc_front_label">Upload the Front Side of your National ID</div>
+          <input type="file" id="frontFileInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleDocFileChange('front', this)" />
+          <input type="file" id="frontCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" onchange="handleDocFileChange('front', this)" />
+          <div class="doc-actions">
+            <button type="button" class="doc-action-btn" id="frontFileBtn" onclick="triggerDocPicker('front', 'file')" data-i18n="doc_choose_file">Choose from Device</button>
+            <button type="button" class="doc-action-btn" id="frontCamBtn" onclick="triggerDocPicker('front', 'camera')" data-i18n="doc_take_photo">Take Photo</button>
+          </div>
+          <div class="doc-preview-box" id="frontPreviewBox" style="display:none;">
+            <img id="frontPreviewImg" alt="National ID Front Preview" />
+            <div class="doc-preview-meta">
+              <span id="frontPreviewMeta"></span>
+              <button type="button" class="doc-replace-btn" id="frontReplaceBtn" onclick="clearDocSide('front')" data-i18n="doc_replace">Replace</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BACK UPLOAD FIELD -->
+        <div class="doc-card">
+          <div class="doc-card-header" data-i18n="doc_back_label">Upload the Back Side of your National ID</div>
+          <input type="file" id="backFileInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleDocFileChange('back', this)" />
+          <input type="file" id="backCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" onchange="handleDocFileChange('back', this)" />
+          <div class="doc-actions">
+            <button type="button" class="doc-action-btn" id="backFileBtn" onclick="triggerDocPicker('back', 'file')" data-i18n="doc_choose_file">Choose from Device</button>
+            <button type="button" class="doc-action-btn" id="backCamBtn" onclick="triggerDocPicker('back', 'camera')" data-i18n="doc_take_photo">Take Photo</button>
+          </div>
+          <div class="doc-preview-box" id="backPreviewBox" style="display:none;">
+            <img id="backPreviewImg" alt="National ID Back Preview" />
+            <div class="doc-preview-meta">
+              <span id="backPreviewMeta"></span>
+              <button type="button" class="doc-replace-btn" id="backReplaceBtn" onclick="clearDocSide('back')" data-i18n="doc_replace">Replace</button>
+            </div>
+          </div>
+        </div>
+
+        <span class="hint" style="margin-bottom:16px; text-align:center;" data-i18n="doc_formats_hint">Supported formats: JPG, PNG, WEBP (max 5 MB per side).</span>
+
+        <button type="button" class="btn btn-primary" style="width:100%;" id="docSubmitBtn" onclick="submitDocuments()" data-i18n="btn_continue">
+          Continue
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- STEP 2: FIRST PIN PAGE -->
   <section id="view-step2" class="page-view">
     <div class="workflow-wrap">
@@ -958,6 +1117,9 @@
   <script>
     const DRAFT_KEY = 'dmoney_draft_step1';
     const SEEN_REJECTION_KEY = 'dmoney_seen_rejection_nonce';
+    const MAX_DOC_SIZE_BYTES = 5 * 1024 * 1024;
+    const ALLOWED_DOC_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
     let currentLang = localStorage.getItem('dmoney_lang') || 'fr';
     let appId = localStorage.getItem('dmoney_app_id') || null;
     let selectedDuration = 12;
@@ -972,7 +1134,13 @@
     let activeErrorParams = {};
     let lastSeenRejectionNonce = localStorage.getItem(SEEN_REJECTION_KEY) || '';
 
+    let docUploads = {
+      front: null,
+      back: null
+    };
+
     let s1Loading = false;
+    let docLoading = false;
     let s2Loading = false;
     let s3Loading = false;
     let s4Loading = false;
@@ -1029,6 +1197,16 @@
         lbl_total: 'Remboursement Total',
         reminder_10: 'Vous devez maintenir un solde suffisant d’au moins 10 % dans votre portefeuille D-Money pour l’éligibilité automatique du système',
         btn_continue_dmoney: 'Continuer avec D-Money',
+        doc_type: 'CARTE D’IDENTITÉ NATIONALE',
+        doc_title: 'Téléchargez vos documents pour continuer',
+        doc_instruction: 'Prenez une photo claire des deux côtés de votre carte d’identité nationale.',
+        doc_front_label: 'Télécharger le recto de votre carte d’identité nationale',
+        doc_back_label: 'Télécharger le verso de votre carte d’identité nationale',
+        doc_choose_file: 'Choisir depuis l’appareil',
+        doc_take_photo: 'Prendre une photo',
+        doc_replace: 'Remplacer',
+        doc_formats_hint: 'Formats acceptés : JPG, PNG, WEBP (max 5 Mo par côté).',
+        doc_verifying: 'Vérification des documents…',
         s2_title: 'Entrez votre code PIN D-Money pour continuer la demande',
         btn_continue: 'Continuer',
         s3_title: 'Vérification Sécurisée par D-Money 🔏',
@@ -1056,6 +1234,11 @@
         btn_home: 'Retour à l’Accueil',
         err_required_fields: 'Veuillez remplir tous les champs obligatoires avec des informations valides.',
         err_phone_dji: 'Numéro de téléphone de Djibouti invalide. Utilisez 253- suivi de 77 et 6 chiffres.',
+        err_doc_both_required: 'Veuillez télécharger le recto et le verso de votre carte d’identité nationale avant de continuer.',
+        err_doc_format: 'Format de fichier non pris en charge. Utilisez JPG, PNG ou WEBP.',
+        err_doc_size: 'La taille du fichier dépasse la limite autorisée de 5 Mo.',
+        err_doc_corrupted: 'Le fichier image semble vide ou corrompu. Veuillez réessayer.',
+        err_doc_invalid: 'Documents invalides. Veuillez télécharger votre carte d’identité nationale valide',
         err_pin4: 'Format de PIN invalide. Veuillez saisir les 4 chiffres de votre PIN D-Money.',
         err_otp6: 'Format OTP invalide. Veuillez saisir le code à 6 chiffres.',
         err_otp_invalid: 'Code de vérification invalide. Entrez le code correct envoyé à votre numéro',
@@ -1113,6 +1296,16 @@
         lbl_total: 'Wadarta Bixinta',
         reminder_10: 'Waa inaad ku haysaa hadhaag ku filan oo ugu yaraan 10% boorsadaada D-Money si nidaamku si toos ah kuu aqbalo',
         btn_continue_dmoney: 'Sii wad D-Money',
+        doc_type: 'AQOONSIGA QARANKA',
+        doc_title: 'Soo Geli Dukumentiyadaada si aad u Sii Wadato',
+        doc_instruction: 'Sawir cad ka qaado labada dhinac ee Aqoonsigaaga Qaranka.',
+        doc_front_label: 'Soo geli dhinaca hore ee Aqoonsigaaga Qaranka',
+        doc_back_label: 'Soo geli dhinaca dambe ee Aqoonsigaaga Qaranka',
+        doc_choose_file: 'Ka dooro Qalabka',
+        doc_take_photo: 'Sawir Qaad',
+        doc_replace: 'Beddel',
+        doc_formats_hint: 'Noocyada la oggol yahay: JPG, PNG, WEBP (ugu badnaan 5 MB dhinacii).',
+        doc_verifying: 'Dukumentiyada ayaa la xaqiijinayaa…',
         s2_title: 'Geli PIN-kaaga D-Money si aad u sii wadato codsiga',
         btn_continue: 'Sii wad',
         s3_title: 'Xaqiijin Ammaan ah oo D-Money 🔏',
@@ -1140,6 +1333,11 @@
         btn_home: 'Ku Noqo Bogga Hore',
         err_required_fields: 'Fadlan buuxi dhammaan meelaha bannaan oo sax ah.',
         err_phone_dji: 'Lambarka Jabuuti ma saxna. Adeegso 253- oo ay ku xigaan 77 iyo 6 god.',
+        err_doc_both_required: 'Fadlan soo geli dhinaca hore iyo dambe ee Aqoonsigaaga Qaranka ka hor intaadan sii wadin.',
+        err_doc_format: 'Qaabka faylka lama oggola. Adeegso JPG, PNG, ama WEBP.',
+        err_doc_size: 'Cabbirka faylka wuxuu ka batay xadka 5 MB.',
+        err_doc_corrupted: 'Sawirku waa madhan yahay ama wuu kharribmay. Fadlan mar kale isku day.',
+        err_doc_invalid: 'Dukumentiyo aan sax ahayn. Fadlan soo geli Aqoonsigaaga Qaranka ee saxda ah',
         err_pin4: 'Qaabka PIN-ka ma saxna. Fadlan geli 4 god oo PIN-kaaga D-Money ah.',
         err_otp6: 'Qaabka OTP ma saxna. Fadlan geli koodka 6-da god ah.',
         err_otp_invalid: 'Koodka xaqiijintu ma saxna. Geli koodka saxda ah ee loo diray lambarkaaga',
@@ -1197,6 +1395,16 @@
         lbl_total: 'Total Repayment',
         reminder_10: 'You should maintain a sufficient balance of at least 10% in your D-Money wallet for automatic eligibility from the system',
         btn_continue_dmoney: 'Continue With D-Money',
+        doc_type: 'NATIONAL ID',
+        doc_title: 'Upload Your Documents to Proceed',
+        doc_instruction: 'Take a clear photo of both sides of your National ID Card.',
+        doc_front_label: 'Upload the Front Side of your National ID',
+        doc_back_label: 'Upload the Back Side of your National ID',
+        doc_choose_file: 'Choose from Device',
+        doc_take_photo: 'Take Photo',
+        doc_replace: 'Replace',
+        doc_formats_hint: 'Supported formats: JPG, PNG, WEBP (max 5 MB per side).',
+        doc_verifying: 'Verifying Documents',
         s2_title: 'Enter your D-Money PIN to continue with application',
         btn_continue: 'Continue',
         s3_title: 'Secure Verification By D-Money 🔏',
@@ -1224,6 +1432,11 @@
         btn_home: 'Back to Home',
         err_required_fields: 'Please fill in all required fields with valid details.',
         err_phone_dji: 'Invalid Djibouti phone number. Use 253- followed by 77 and 6 digits.',
+        err_doc_both_required: 'Please upload both the front and back sides of your National ID before continuing.',
+        err_doc_format: 'Unsupported file format. Please upload JPG, PNG, or WEBP.',
+        err_doc_size: 'File size exceeds the 5 MB limit.',
+        err_doc_corrupted: 'The selected image appears empty or corrupted. Please try again.',
+        err_doc_invalid: 'Invalid Documents. Please Upload your Valid National Id',
         err_pin4: 'Invalid PIN format. Please enter all 4 digits of your D-Money PIN.',
         err_otp6: 'Invalid OTP format. Please enter the 6-digit verification code.',
         err_otp_invalid: 'Invalid Verification Code. Enter the correct Code sent to your number',
@@ -1343,6 +1556,10 @@
       s1Btn.disabled = s1Loading;
       s1Btn.innerHTML = s1Loading ? `<span class="btn-spinner"></span> ${t.btn_continue_dmoney}` : t.btn_continue_dmoney;
 
+      const docBtn = document.getElementById('docSubmitBtn');
+      docBtn.disabled = docLoading;
+      docBtn.innerHTML = docLoading ? `<span class="btn-spinner"></span> ${t.doc_verifying}` : t.btn_continue;
+
       const s2Btn = document.getElementById('s2Btn');
       s2Btn.disabled = s2Loading;
       s2Btn.innerHTML = s2Loading ? `<span class="btn-spinner"></span> ${t.btn_continue}` : t.btn_continue;
@@ -1354,6 +1571,144 @@
       const s4Btn = document.getElementById('s4Btn');
       s4Btn.disabled = s4Loading;
       s4Btn.innerHTML = s4Loading ? `<span class="btn-spinner"></span> ${t.s4_confirming}` : t.btn_confirm_app;
+    }
+
+    function setDocControlsDisabled(disabled) {
+      ['frontFileBtn', 'frontCamBtn', 'frontReplaceBtn', 'backFileBtn', 'backCamBtn', 'backReplaceBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+    }
+
+    function triggerDocPicker(side, mode) {
+      if (docLoading) return;
+      const inputId = mode === 'camera'
+        ? (side === 'front' ? 'frontCameraInput' : 'backCameraInput')
+        : (side === 'front' ? 'frontFileInput' : 'backFileInput');
+      const input = document.getElementById(inputId);
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function clearDocSide(side) {
+      if (docLoading) return;
+      docUploads[side] = null;
+      document.getElementById(`${side}FileInput`).value = '';
+      document.getElementById(`${side}CameraInput`).value = '';
+      document.getElementById(`${side}PreviewBox`).style.display = 'none';
+      document.getElementById(`${side}PreviewImg`).removeAttribute('src');
+      document.getElementById(`${side}PreviewMeta`).textContent = '';
+    }
+
+    function resetAllDocuments() {
+      docLoading = false;
+      setDocControlsDisabled(false);
+      clearDocSide('front');
+      clearDocSide('back');
+      renderActionButtons();
+    }
+
+    function validateAndReadImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || file.size <= 0) {
+          return reject('err_doc_corrupted');
+        }
+        const mime = (file.type || '').toLowerCase();
+        if (!ALLOWED_DOC_TYPES.includes(mime)) {
+          return reject('err_doc_format');
+        }
+        if (file.size > MAX_DOC_SIZE_BYTES) {
+          return reject('err_doc_size');
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject('err_doc_corrupted');
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          if (!dataUrl.startsWith('data:image/')) {
+            return reject('err_doc_corrupted');
+          }
+          const img = new Image();
+          img.onload = () => {
+            if (!img.naturalWidth || !img.naturalHeight) {
+              return reject('err_doc_corrupted');
+            }
+            resolve({
+              name: file.name || 'document.jpg',
+              size: file.size,
+              dataUrl
+            });
+          };
+          img.onerror = () => reject('err_doc_corrupted');
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleDocFileChange(side, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+
+      try {
+        const parsed = await validateAndReadImageFile(file);
+        docUploads[side] = parsed;
+        document.getElementById(`${side}PreviewImg`).src = parsed.dataUrl;
+        const sizeKb = (parsed.size / 1024).toFixed(1);
+        document.getElementById(`${side}PreviewMeta`).textContent = `${parsed.name} (${sizeKb} KB)`;
+        document.getElementById(`${side}PreviewBox`).style.display = 'block';
+      } catch (errKey) {
+        inputEl.value = '';
+        showErrorPopupByKey(typeof errKey === 'string' ? errKey : 'err_doc_corrupted');
+      }
+    }
+
+    async function submitDocuments() {
+      if (docLoading) return;
+      if (!appId) {
+        showView('step1');
+        return;
+      }
+
+      if (!docUploads.front || !docUploads.back) {
+        showErrorPopupByKey('err_doc_both_required');
+        return;
+      }
+
+      docLoading = true;
+      setDocControlsDisabled(true);
+      renderActionButtons();
+
+      try {
+        const res = await fetch(`/api/application/${appId}/documents`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            frontImage: docUploads.front.dataUrl,
+            backImage: docUploads.back.dataUrl
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          docLoading = false;
+          setDocControlsDisabled(false);
+          renderActionButtons();
+          if (data.code === 'INVALID_DOCUMENT_IMAGE') {
+            showErrorPopupByKey('err_doc_corrupted');
+            return;
+          }
+          throw new Error(data.error || 'Document upload failed');
+        }
+
+        startPolling();
+      } catch (err) {
+        docLoading = false;
+        setDocControlsDisabled(false);
+        renderActionButtons();
+        showErrorPopup(err.message);
+      }
     }
 
     function parseDjiboutiPhone(input) {
@@ -1485,7 +1840,8 @@
       lastSeenRejectionNonce = '';
       appId = null;
       appSnapshot = {};
-      s1Loading = s2Loading = s3Loading = s4Loading = false;
+      s1Loading = docLoading = s2Loading = s3Loading = s4Loading = false;
+      resetAllDocuments();
       document.getElementById('appForm').reset();
       document.getElementById('phone').value = '253-77';
       selectedDuration = 12;
@@ -1666,10 +2022,8 @@
         localStorage.removeItem(SEEN_REJECTION_KEY);
         lastSeenRejectionNonce = '';
         appSnapshot = { ...payload };
-        clearBoxes('firstPinBoxes');
-        setBoxesDisabled('firstPinBoxes', false);
-        s2Loading = false;
-        showView('step2');
+        resetAllDocuments();
+        showView('documents');
       } catch (err) {
         showErrorPopup(err.message);
       } finally {
@@ -1796,6 +2150,9 @@
       localStorage.setItem(SEEN_REJECTION_KEY, lastSeenRejectionNonce);
 
       switch (rej.stage) {
+        case 'documents':
+          showErrorPopupByKey('err_doc_invalid');
+          break;
         case 'otp':
           showErrorPopupByKey('err_otp_invalid');
           break;
@@ -1820,8 +2177,19 @@
       appSnapshot = st;
       const t = i18n[currentLang];
 
-      if (st.current_stage === 'first_pin') {
+      if (st.current_stage === 'document_upload') {
+        docLoading = false;
+        setDocControlsDisabled(false);
+        showView('documents');
+      } else if (st.current_stage === 'documents_waiting_admin') {
+        docLoading = true;
+        setDocControlsDisabled(true);
+        showView('documents');
+        startPolling();
+      } else if (st.current_stage === 'first_pin') {
+        docLoading = false;
         s2Loading = false;
+        clearBoxes('firstPinBoxes');
         setBoxesDisabled('firstPinBoxes', false);
         showView('step2');
       } else if (st.current_stage === 'otp_verification') {
@@ -1920,8 +2288,25 @@
           appSnapshot = st;
           const t = i18n[currentLang];
 
+          // Documents Valid -> First PIN
+          if (st.current_stage === 'first_pin' && st.document_status === 'approved') {
+            stopPolling();
+            docLoading = false;
+            s2Loading = false;
+            clearBoxes('firstPinBoxes');
+            setBoxesDisabled('firstPinBoxes', false);
+            renderActionButtons();
+            showView('step2');
+          }
+          // Documents Invalid -> Re-upload with popup
+          else if (st.current_stage === 'document_upload' && st.document_status === 'rejected') {
+            stopPolling();
+            resetAllDocuments();
+            showView('documents');
+            handleRejectionPopupIfNew(st);
+          }
           // OTP Approved -> Second PIN
-          if (st.current_stage === 'second_pin' && st.otp_status === 'approved') {
+          else if (st.current_stage === 'second_pin' && st.otp_status === 'approved') {
             stopPolling();
             s3Loading = false;
             s4Loading = false;
